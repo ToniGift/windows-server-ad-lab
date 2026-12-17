@@ -48,4 +48,3 @@ foreach ($row in $rows) {
         Add-ADGroupMember -Identity $row.Group -Members $user
     }
 }
-

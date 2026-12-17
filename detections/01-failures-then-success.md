@@ -42,7 +42,7 @@ retries, NAT.
 
 Use script 20 and manually perform three wrong-password attempts then correct
 authentication from the lab client. Check the actual network logon fields
-and compare event timestamps. For actual password spraying simulations use
+and compare event timestamps. IP-based SMB authentication generally uses
+NTLMv2; Kerberos failures may instead appear as 4771. Do not weaken policy. For actual password spraying simulations use
 only established publicly documented tools with your authorization in the
 isolated lab. TODO(Toni): capture matches or document why no sequence matched.
-

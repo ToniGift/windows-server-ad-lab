@@ -34,4 +34,3 @@ if ($PSCmdlet.ShouldProcess($InterfaceAlias, 'Set lab IPv4 and rename server')) 
         Write-Output 'Reboot now, then continue with 02.'
     }
 }
-

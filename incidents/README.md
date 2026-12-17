@@ -8,4 +8,3 @@ These are unfilled SOC report templates, not real incidents.
 
 Only record real lab findings. Redact personal information and secrets;
 keep original evidence separately.
-

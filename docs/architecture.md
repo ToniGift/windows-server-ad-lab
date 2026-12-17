@@ -48,4 +48,3 @@ target). Never select the OS volume.
 
 **Evidence:** TODO(Toni) — VirtualBox adapter settings, topology and guest
 IP configuration.
-

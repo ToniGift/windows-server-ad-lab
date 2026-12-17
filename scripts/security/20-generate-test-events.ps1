@@ -26,12 +26,14 @@ try {
     Add-ADGroupMember -Identity 'IT-Admins' -Members $testSam
     Remove-ADGroupMember -Identity 'IT-Admins' -Members $testSam -Confirm:$false
 
+    # Staff read access lets a correct authentication complete without elevated rights.
+    Add-ADGroupMember -Identity 'Staff' -Members $testSam
     # Manual attempts avoid password storage and automation of credential guesses.
     Write-Output 'On CLIENT01, use a fresh local session with no DC SMB connections.'
-    Write-Output 'Run: net use \\DC01.lab.local\LabShare /user:LAB\lab-event-test *'
+    Write-Output 'Run: net use \\192.168.10.10\LabShare /user:LAB\lab-event-test *'
     Write-Output 'Enter an intentionally incorrect password three times manually, then the correct one.'
-    Write-Output 'The test user has no share rights, so correct authentication may still deny authorization.'
-    Write-Output 'To observe a successful share access, temporarily add the user to Staff, then remove it.'
+    Write-Output 'Use the IP-based share path so authentication normally uses NTLMv2; verify actual events.'
+    Write-Output 'After a successful read, run net use \\192.168.10.10\LabShare /delete on CLIENT01.'
     Write-Output 'Disconnect the test connection on CLIENT01; do not clear existing connections.'
     $null = Read-Host 'Press Enter after manual test attempts and collecting evidence (or to skip)'
 } finally {
@@ -41,4 +43,3 @@ try {
     }
 }
 Write-Output 'TODO(Toni): inspect real Security events; no event IDs are guaranteed by script completion.'
-

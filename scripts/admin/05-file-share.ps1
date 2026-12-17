@@ -51,4 +51,3 @@ if (-not $share) {
     Grant-SmbShareAccess -Name $name -AccountName $it -AccessRight Change -Force
     Grant-SmbShareAccess -Name $name -AccountName $admins -AccessRight Full -Force
 }
-

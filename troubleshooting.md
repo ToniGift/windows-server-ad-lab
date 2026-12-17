@@ -150,4 +150,3 @@ and write with approved fake users.
 
 **Lesson:** group-based access and least privilege are easier to audit.
 Evidence: TODO(Toni).
-

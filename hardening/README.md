@@ -60,4 +60,3 @@ same software version and scope. Review findings rather than chasing a score.
 
 No assessment scores or results have been generated. Retain reports securely
 and add only sanitized screenshots. Investigate remaining findings.
-

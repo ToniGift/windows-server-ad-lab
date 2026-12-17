@@ -1,6 +1,8 @@
 # Group Policy verification
 
 Script 06 sets effective domain account policy via the supported AD cmdlet.
+This is not a direct edit of the security template inside Default Domain
+Policy; the GPMC account-policy step below is required for persistence.
 To prevent a later policy refresh from restoring conflicting values, open
 Group Policy Management (`gpmc.msc`), edit **Default Domain Policy** and
 set Computer Configuration > Policies > Windows Settings > Security Settings
@@ -22,4 +24,3 @@ password policy with `Get-ADDefaultDomainPasswordPolicy`.
 
 TODO(Toni): GPMC and effective policy screenshots; mapping can fail if the
 share is unreachable at logon. Ensure L: is unused before applying.
-

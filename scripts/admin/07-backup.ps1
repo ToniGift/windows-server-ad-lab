@@ -21,4 +21,3 @@ if ($PSCmdlet.ShouldProcess($BackupTarget, 'Create new system state backup')) {
     & wbadmin.exe get versions "-backupTarget:$BackupTarget"
     if ($LASTEXITCODE -ne 0) { throw 'Unable to list backup versions.' }
 }
-

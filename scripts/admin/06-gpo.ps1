@@ -33,4 +33,3 @@ Set-GPRegistryValue -Guid $gpo.Id -Key 'HKCU\Software\Microsoft\Windows\CurrentV
 Set-GPRegistryValue -Guid $gpo.Id -Key 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run' `
     -ValueName 'LabMapDrive' -Type String -Value 'net.exe use L: \\DC01.lab.local\LabShare /persistent:no' | Out-Null
 Write-Output 'Review Default Domain Policy account-policy settings in GPMC; see docs/admin-policy.md.'
-

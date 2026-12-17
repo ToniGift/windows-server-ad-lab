@@ -34,4 +34,3 @@ On-call work, maintenance, remote administrators, time zone mistakes.
 Sign in as a fake account on the monitored client outside the configured
 window, or temporarily adjust the rule window (not the guest clock).
 TODO(Toni): capture actual timestamp, local offset and rule result.
-

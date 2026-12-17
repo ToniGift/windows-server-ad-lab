@@ -32,4 +32,3 @@ encryption just to force a match. If no RC4 is observed, document the gap.
 TODO(Toni): record actual encryption field and outcome.
 
 Reference: [Microsoft event 4769](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4769).
-

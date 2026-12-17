@@ -112,4 +112,3 @@ time range. No claimed event count or screenshot: TODO(Toni).
 
 [install]: https://www.elastic.co/docs/deploy-manage/deploy/self-managed/installing-elasticsearch
 [fleet]: https://www.elastic.co/docs/reference/fleet/secure-connections
-

@@ -31,4 +31,3 @@ if ($PSCmdlet.ShouldProcess('DC01', 'Install AD DS and create lab.local forest')
         $recovery.Dispose()
     }
 }
-

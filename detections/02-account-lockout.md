@@ -25,4 +25,3 @@ In the isolated lab manually use a disposable account and fail authentication
 until the configured threshold is reached; inspect 4740 and unlock that
 account via ADUC or `Unlock-ADAccount`. Never use an administrator account.
 TODO(Toni): screenshot actual event and account state.
-

@@ -55,4 +55,3 @@ Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name LmComp
 Get-ADDefaultDomainPasswordPolicy
 Get-ADGroupMember -Identity $adminGroup
 Write-Output 'Reboot if required; verify after Group Policy refresh. TODO(Toni): capture real results.'
-

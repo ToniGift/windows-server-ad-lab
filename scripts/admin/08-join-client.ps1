@@ -22,4 +22,3 @@ if ($PSCmdlet.ShouldProcess($env:COMPUTERNAME, 'Join lab.local')) {
     $credential = Get-Credential -Message 'Enter authorized LAB domain join credentials'
     Add-Computer -DomainName 'lab.local' -Credential $credential -Restart
 }
-

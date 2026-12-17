@@ -39,4 +39,3 @@ Approved provisioning, service account creation, legitimate IT role changes.
 Run script 20; it creates and temporarily adds a fake user to IT-Admins,
 then removes and deletes it. Do not grant domain admin rights for testing.
 TODO(Toni): validate SID correlation and capture the actual event sequence.
-

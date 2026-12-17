@@ -21,4 +21,3 @@ personal details or host network details.
 - TODO(Toni) — 15-hardening-before.png: baseline assessment.
 - TODO(Toni) — 16-hardening-after.png: retest and assessment comparison.
 - TODO(Toni) — 17-break-fix.png: before and after each troubleshooting case.
-

@@ -32,4 +32,3 @@ foreach ($category in @(
 & auditpol.exe /get /category:*
 if ($LASTEXITCODE -ne 0) { throw 'Could not verify audit policy.' }
 # TODO(Toni): capture actual effective audit settings after gpupdate.
-

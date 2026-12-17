@@ -30,8 +30,12 @@ Domain: `lab.local`. See [architecture](docs/architecture.md).
 
 1. Build the isolated VMs as described in [architecture](docs/architecture.md).
    Copy scripts into the VMs and use elevated Windows PowerShell 5.1.
+   Run 01 with the adapter alias and explicit isolation confirmation, e.g.
+   `.\01-network.ps1 -InterfaceAlias Ethernet -IsolatedLab`. Supply `-IsolatedLab` to 08 and 20 as well.
 2. On the server, run admin scripts 01 and 02; reboot when instructed.
-3. Run 03–07 on DC01 in order. Attach a separate backup disk before 07.
+3. Run 03–07 on DC01 in order; align Default Domain Policy in GPMC as
+   described in [admin policy](docs/admin-policy.md). Attach a separate backup
+   disk before 07.
 4. Set client IPv4 and DNS to DHCP, then run 08 on CLIENT01 and reboot.
 5. Run `verify.ps1` on DC01 and `verify.ps1 -Client` on CLIENT01.
    Sign in as a fake Staff user for user-policy evidence.
@@ -72,4 +76,3 @@ rerunning. [Troubleshooting](troubleshooting.md) covers five break/fix cases.
 
 Capture [screenshots](docs/screenshots/README.md) yourself. All evidence is
 TODO(Toni). CI performs static lint only, not Windows domain testing.
-

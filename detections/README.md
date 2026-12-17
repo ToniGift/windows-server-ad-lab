@@ -23,4 +23,3 @@ and [MITRE ATT&CK](https://attack.mitre.org/).
 Only simulate password spraying or Kerberoasting with established, publicly
 documented tools inside the isolated lab under your own authorization.
 No exploit or credential-theft steps, commands, or payloads are provided.
-

@@ -27,4 +27,3 @@ if (-not $scope) {
 }
 # No router option: all services reside on the internal network.
 Set-DhcpServerv4OptionValue -ScopeId '192.168.10.0' -DnsServer '192.168.10.10' -DnsDomain 'lab.local'
-

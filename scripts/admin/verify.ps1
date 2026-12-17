@@ -88,4 +88,3 @@ Test-LabStep '07 system state backup catalog' {
     $LASTEXITCODE -eq 0 -and [bool]($versions -match 'System State')
 }
 Write-Output 'TODO(Toni): inspect full dcdiag, backup version and client gpresult; run verify.ps1 -Client on client.'
-

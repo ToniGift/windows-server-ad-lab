@@ -37,4 +37,3 @@ with confidence and justification.
 
 TODO(Toni) — containment, verification, remediation, owner and follow-up
 date, proportional to confirmed findings. Record whether action was simulated.
-
