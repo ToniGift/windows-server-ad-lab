@@ -41,6 +41,10 @@ legitimate evaluation media and licensing. Windows Home cannot join AD.
 - DC01 is also a file server and DHCP server solely to minimize laptop VM
   count; use separate servers and redundancy in a real environment.
 
+Name the client CLIENT01 during installation or rename it and reboot before
+joining. Use English-language Windows installations for documented event
+and auditpol labels.
+
 Before 01, run `Get-NetAdapter` in the server console; identify labnet's
 adapter. Supply its alias to 01. Before 07, initialize a separate virtual disk
 in Disk Management, format NTFS and give it drive letter E (or specify another

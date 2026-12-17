@@ -82,7 +82,11 @@ to labnet sources using the Ubuntu firewall. Never expose them to the host LAN.
 
 ## 4. Validate data and field mappings
 
-Run security script 10 on DC01 before generating benign events. In Event
+Run security script 10 on DC01 before generating benign events. For durable
+audit configuration, mirror its subcategories in a dedicated GPO linked to
+the Domain Controllers OU, under Computer Configuration > Policies > Windows
+Settings > Security Settings > Advanced Audit Policy Configuration; ensure
+subcategory override is enabled and check auditpol after gpupdate. In Event
 Viewer open Windows Logs > Security; compare event IDs and time with Kibana
 Discover, data view `logs-system.security-*,logs-windows.*`.
 

@@ -38,7 +38,8 @@ Domain: `lab.local`. See [architecture](docs/architecture.md).
    disk before 07.
 4. Set client IPv4 and DNS to DHCP, then run 08 on CLIENT01 and reboot.
 5. Run `verify.ps1` on DC01 and `verify.ps1 -Client` on CLIENT01.
-   Sign in as a fake Staff user for user-policy evidence.
+   Then sign in as a fake Staff user and run `verify.ps1 -StaffUser` without
+   elevation for user-policy evidence.
 6. Run security script 10 on DC01, install Elastic using
    [integration](docs/elastic-integration.md), and check ingestion.
 7. Generate benign events with script 20, validate the

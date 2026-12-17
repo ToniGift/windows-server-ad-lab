@@ -1,17 +1,31 @@
 #Requires -Version 5.1
-#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
 Checks DC or client state; captures no fabricated evidence.
 #>
 [CmdletBinding()]
-param([switch]$Client, [ValidatePattern('^[D-Zd-z]:$')][string]$BackupTarget = 'E:')
+param([switch]$Client, [switch]$StaffUser, [ValidatePattern('^[D-Zd-z]:$')][string]$BackupTarget = 'E:')
 $ErrorActionPreference = 'Stop'
 function Test-LabStep {
     param([string]$Name, [scriptblock]$Check)
     try {
         if (& $Check) { Write-Output "PASS: $Name" } else { Write-Output "FAIL: $Name" }
     } catch { Write-Output "FAIL: $Name - $($_.Exception.Message)" }
+}
+if ($StaffUser) {
+    Test-LabStep '06 Staff applied user GPO' {
+        $report = & gpresult.exe /r /scope user 2>&1
+        $LASTEXITCODE -eq 0 -and [bool]($report -match 'Lab Staff User Settings')
+    }
+    Test-LabStep '06 Staff Control Panel restriction' {
+        (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -Name NoControlPanel).NoControlPanel -eq 1
+    }
+    Test-LabStep '06 Staff L drive' {
+        $drive = Get-PSDrive -Name L
+        ($drive.DisplayRoot -eq '\\DC01.lab.local\LabShare' -or
+            $drive.Root -eq '\\DC01.lab.local\LabShare') -and (Test-Path 'L:\')
+    }
+    return
 }
 if ($Client) {
     Test-LabStep '08 domain membership and secure channel' {
@@ -26,7 +40,7 @@ if ($Client) {
         & gpresult.exe /r /scope computer | Out-Null
         $LASTEXITCODE -eq 0
     }
-    Write-Output 'TODO(Toni): Staff user must run gpresult /r /scope user and inspect L: and restriction.'
+    Write-Output 'TODO(Toni): sign in as Staff and run verify.ps1 -StaffUser without elevation.'
     return
 }
 Import-Module ActiveDirectory
@@ -87,4 +101,4 @@ Test-LabStep '07 system state backup catalog' {
     $versions = & wbadmin.exe get versions "-backupTarget:$BackupTarget" 2>&1
     $LASTEXITCODE -eq 0 -and [bool]($versions -match 'System State')
 }
-Write-Output 'TODO(Toni): inspect full dcdiag, backup version and client gpresult; run verify.ps1 -Client on client.'
+Write-Output 'TODO(Toni): inspect full dcdiag and backup version; run verify.ps1 -Client elevated and -StaffUser as Staff on client.'
