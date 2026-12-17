@@ -1,0 +1,16 @@
+# Evidence may contain identifiers; review before force-adding sanitized copies.
+*.evtx
+*.etl
+*.vdi
+*.vbox*
+*.iso
+*.pfx
+*.key
+*.kdbx
+*.zip
+.env*
+users.csv
+docs/screenshots/*
+!docs/screenshots/README.md
+reports/
+

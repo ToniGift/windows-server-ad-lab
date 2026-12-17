@@ -1,0 +1,75 @@
+# Windows Server and Active Directory Lab
+
+A hands-on, isolated VirtualBox lab for a systems/OT security engineer. Build and
+operate a small Windows domain, then collect evidence, investigate and harden it.
+All Windows/VM behavior is untested: TODO(Toni).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph labnet["VirtualBox Internal Network: labnet / 192.168.10.0/24"]
+    DC["DC01 · Server 2022 Evaluation<br/>192.168.10.10 · AD DS/DNS/DHCP/SMB"]
+    PC["CLIENT01 · Windows 10/11 Pro<br/>DHCP · domain member"]
+    ELK["ELASTIC01 · Ubuntu<br/>192.168.10.20 · Elastic/Fleet"]
+    PC -->|"DNS / Kerberos / SMB"| DC
+    DC -->|"Elastic Agent · TLS"| ELK
+  end
+```
+
+Domain: `lab.local`. See [architecture](docs/architecture.md).
+
+## Tracks
+
+- **Admin:** IPv4, AD DS, DNS, organizational units, group-based authorization,
+  DHCP, policy, file shares, client enrollment and recoverability.
+- **Security:** advanced auditing, Elastic ingestion, detection, incident
+  triage and defensive hardening. No attack or credential-theft code.
+
+## Build order
+
+1. Build the isolated VMs as described in [architecture](docs/architecture.md).
+   Copy scripts into the VMs and use elevated Windows PowerShell 5.1.
+2. On the server, run admin scripts 01 and 02; reboot when instructed.
+3. Run 03–07 on DC01 in order. Attach a separate backup disk before 07.
+4. Set client IPv4 and DNS to DHCP, then run 08 on CLIENT01 and reboot.
+5. Run `verify.ps1` on DC01 and `verify.ps1 -Client` on CLIENT01.
+   Sign in as a fake Staff user for user-policy evidence.
+6. Run security script 10 on DC01, install Elastic using
+   [integration](docs/elastic-integration.md), and check ingestion.
+7. Generate benign events with script 20, validate the
+   [detections](detections/README.md) and complete the [incidents](incidents/README.md).
+8. Capture baseline hardening assessment, apply
+   [hardening](hardening/README.md), verify again and record retest evidence.
+
+## Status
+
+| Script | Written | Tested by me |
+| --- | --- | --- |
+| admin/01-network.ps1 | yes | no |
+| admin/02-promote-dc.ps1 | yes | no |
+| admin/03-ou-users-groups.ps1 | yes | no |
+| admin/04-dhcp.ps1 | yes | no |
+| admin/05-file-share.ps1 | yes | no |
+| admin/06-gpo.ps1 | yes | no |
+| admin/07-backup.ps1 | yes | no |
+| admin/08-join-client.ps1 | yes | no |
+| admin/verify.ps1 | yes | no |
+| security/10-enable-auditing.ps1 | yes | no |
+| security/20-generate-test-events.ps1 | yes | no |
+| hardening/30-harden.ps1 | yes | no |
+
+## Operating notes
+
+Run only on disposable lab guests. Use the VirtualBox console, not a remote
+session. Take a powered-off snapshot before major changes; snapshots are not
+backups. Never use production credentials or connect the lab network to OT.
+Do not commit passwords, tokens, raw logs or unsanitized evidence.
+
+Scripts are designed to converge or skip completed work on reruns, not undo
+unrelated configuration. On errors, read the error and correct the cause before
+rerunning. [Troubleshooting](troubleshooting.md) covers five break/fix cases.
+
+Capture [screenshots](docs/screenshots/README.md) yourself. All evidence is
+TODO(Toni). CI performs static lint only, not Windows domain testing.
+
