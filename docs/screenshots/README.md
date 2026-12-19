@@ -6,6 +6,7 @@ results (the full diagnostic and backup checks are still unresolved).
 
 - [DC01 enabled users and OUs](dc01-users-ous.jpg)
 - [DC01 verification and audit output](dc01-verification.jpg)
+- [DC01 targeted connectivity, SYSVOL and Netlogon retest](dc01-diagnostic-retest.jpg)
 
 Capture remaining sanitized screenshots locally and add only reviewed files. Do not expose secrets, tokens,
 personal details or host network details.

@@ -3,8 +3,8 @@
 A hands-on, isolated VirtualBox lab for a systems/OT security engineer. Build and
 operate a small Windows domain, then collect evidence, investigate and harden it.
 DC01 network, domain, user/group provisioning, DHCP, file permissions and
-server-side policy checks passed. Full DC diagnostics, backup and client tests
-remain outstanding.
+server-side policy checks passed. Targeted SYSVOL/Netlogon retests passed; the historical DFSR event check,
+backup and client tests remain outstanding.
 
 ## Architecture
 
@@ -86,7 +86,7 @@ Baseline recorded 2026-12-19:
 | File sharing (05) | SMB and NTFS group checks passed |
 | GPO (06) | Domain password policy and Staff GPO passed on DC01 |
 | Advanced auditing (10) | Success/failure settings observed in console |
-| Full DC diagnostic | Failed verification; investigate `dcdiag /q` |
+| Full DC diagnostic | `DFSREvent` failed; targeted Connectivity, SysVolCheck and NetLogons passed |
 | System state backup (07) | Not run; `wbadmin.exe` absent, separate disk pending |
 | Remaining guest verification | Pending |
 
@@ -127,7 +127,12 @@ After reboot, `Get-ADDomain` confirmed the following:
 | `dcdiag /test:dns` | `lab.local` passed DNS test |
 
 Domain creation and DNS resolution were verified from the guest console. A later
-full diagnostic check failed; the underlying `dcdiag /q` output still needs review.
+full diagnostic check reported `DFSREvent` warnings/errors within 24 hours.
+The event log showed 1202 and 2212 followed by informational 1206 and 2214.
+Both SYSVOL and NETLOGON shares were present. Targeted `SysVolCheck`,
+`NetLogons` and `Connectivity` tests then passed, consistent with recovery.
+The full diagnostic still needs a retest once the historical events age out.
+See the [diagnostic retest screenshot](docs/screenshots/dc01-diagnostic-retest.jpg).
 After promotion, the IPv4 DNS setting was changed from loopback back to
 `192.168.10.10`, and the DNS locator check passed.
 
