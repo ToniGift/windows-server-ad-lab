@@ -2,7 +2,7 @@
 
 A hands-on, isolated VirtualBox lab for a systems/OT security engineer. Build and
 operate a small Windows domain, then collect evidence, investigate and harden it.
-All Windows/VM behavior is untested: TODO(Toni).
+Guest provisioning and security behavior are not yet functionally tested.
 
 ## Architecture
 
@@ -63,6 +63,24 @@ Domain: `lab.local`. See [architecture](docs/architecture.md).
 | security/10-enable-auditing.ps1 | yes | no |
 | security/20-generate-test-events.ps1 | yes | no |
 | hardening/30-harden.ps1 | yes | no |
+
+## Validation progress
+
+Baseline recorded 2026-12-19:
+
+| Check | Result |
+| --- | --- |
+| PowerShell parser (7.6.9) | 12/12 scripts passed; no syntax errors |
+| GitHub Actions Markdown lint | Passed on initial run |
+| GitHub Actions PowerShell lint | Failed on initial run; fix committed, retest pending |
+| DC01 saved VM configuration | 2 vCPUs, 4 GB RAM, NAT adapter |
+| Isolated internal network | Pending; switch to labnet before script 01 |
+| Live provisioning and verification | Pending |
+
+Initial [CI run](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50187192162)
+flagged BackupTarget in verify.ps1 as unused despite its use inside a script block.
+The argument is now constructed before that block. The README test table refers
+only to guest functional tests, not static checks.
 
 ## Operating notes
 
