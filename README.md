@@ -2,7 +2,9 @@
 
 A hands-on, isolated VirtualBox lab for a systems/OT security engineer. Build and
 operate a small Windows domain, then collect evidence, investigate and harden it.
-DC01 network provisioning and domain creation passed; remaining guest tests are in progress.
+DC01 network, domain, user/group provisioning, DHCP, file permissions and
+server-side policy checks passed. Full DC diagnostics, backup and client tests
+remain outstanding.
 
 ## Architecture
 
@@ -52,15 +54,15 @@ Domain: `lab.local`. See [architecture](docs/architecture.md).
 | Script | Written | Tested by me |
 | --- | --- | --- |
 | admin/01-network.ps1 | yes | passed |
-| admin/02-promote-dc.ps1 | yes | passed |
-| admin/03-ou-users-groups.ps1 | yes | in progress |
-| admin/04-dhcp.ps1 | yes | no |
-| admin/05-file-share.ps1 | yes | no |
-| admin/06-gpo.ps1 | yes | no |
+| admin/02-promote-dc.ps1 | yes | domain/DNS passed; full diagnostic failed |
+| admin/03-ou-users-groups.ps1 | yes | passed |
+| admin/04-dhcp.ps1 | yes | server scope/DNS passed |
+| admin/05-file-share.ps1 | yes | server ACL checks passed |
+| admin/06-gpo.ps1 | yes | server policy checks passed |
 | admin/07-backup.ps1 | yes | no |
 | admin/08-join-client.ps1 | yes | no |
-| admin/verify.ps1 | yes | no |
-| security/10-enable-auditing.ps1 | yes | no |
+| admin/verify.ps1 | yes | ran; mixed results |
+| security/10-enable-auditing.ps1 | yes | ran; settings observed |
 | security/20-generate-test-events.ps1 | yes | no |
 | hardening/30-harden.ps1 | yes | no |
 
@@ -79,7 +81,13 @@ Baseline recorded 2026-12-19:
 | Recovery snapshot | `Before-AD-Setup` created |
 | Live network provisioning (01) | Passed after reboot; see results below |
 | AD DS and domain DNS (02) | Passed domain creation and DNS diagnostics |
-| OU, user and group provisioning (03) | Partial run; password policy rejection |
+| OU, user and group provisioning (03) | Passed after account recovery |
+| DHCP (04) | Active scope and DNS option passed |
+| File sharing (05) | SMB and NTFS group checks passed |
+| GPO (06) | Domain password policy and Staff GPO passed on DC01 |
+| Advanced auditing (10) | Success/failure settings observed in console |
+| Full DC diagnostic | Failed verification; investigate `dcdiag /q` |
+| System state backup (07) | Not run; `wbadmin.exe` absent, separate disk pending |
 | Remaining guest verification | Pending |
 
 Initial [CI run](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50187192162)
@@ -118,14 +126,23 @@ After reboot, `Get-ADDomain` confirmed the following:
 | Connectivity diagnostic | Passed |
 | `dcdiag /test:dns` | `lab.local` passed DNS test |
 
-Full `dcdiag /q` output was not captured. Domain creation and the DNS test
-were verified from the guest console.
+Domain creation and DNS resolution were verified from the guest console. A later
+full diagnostic check failed; the underlying `dcdiag /q` output still needs review.
+After promotion, the IPv4 DNS setting was changed from loopback back to
+`192.168.10.10`, and the DNS locator check passed.
 
-### OU and user provisioning — in progress
+### DC01 administration and auditing retest — 2026-12-19
 
-The first run of script 03 stopped when Active Directory rejected the temporary
-password for `lab-staff02` (error 1325). Verify whether a disabled user was
-partially created before retrying; do not assume rerunning enabled the account.
+The first run of script 03 stopped with password policy error 1325. A subsequent
+automation run prompted for the missing account's temporary password privately;
+the OU, group, sample account and membership check subsequently passed. The same
+run reported passing server-side checks for DHCP, SMB/NTFS permissions and Group
+Policy. Audit output showed success and failure enabled for user account
+management, security group management, Kerberos authentication and service ticket
+operations, and credential validation. Evidence was reviewed from the actual
+console screenshot. Backup and client tests were not performed; the backup
+catalog check failed because `wbadmin.exe` was unavailable. Effective client
+policy, DHCP leases, share access and audit events still require client testing.
 
 ## Operating notes
 
