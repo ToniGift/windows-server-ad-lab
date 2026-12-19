@@ -1,164 +1,437 @@
-# Windows Server and Active Directory Lab
+# Windows Server & Active Directory Lab
 
-A hands-on, isolated VirtualBox lab for a systems/OT security engineer. Build and
-operate a small Windows domain, then collect evidence, investigate and harden it.
-DC01 network, domain, user/group provisioning, DHCP, file permissions and
-server-side policy checks passed. Targeted SYSVOL/Netlogon retests passed; the historical DFSR event check,
-backup and client tests remain outstanding.
+**Build a Windows domain, administer users and services, then monitor and harden it.**
 
-## Architecture
+A hands-on systems administration and defensive cybersecurity portfolio project.
+The lab uses disposable virtual machines on an isolated VirtualBox network and
+reproducible PowerShell scripts. It is designed for learners, junior system
+administrators, SOC analysts and recruiters reviewing practical experience.
+
+**Project status (19 December 2026):** DC01 is operational. Network, domain and
+DNS, user and group provisioning, DHCP scope, file permissions and server-side
+Group Policy checks have passed. Advanced security auditing is enabled.
+Backup, client-side verification, SIEM deployment and hardening remain pending.
+The full DC diagnostic has a historical DFSR warning to retest.
+
+[Jump to verified results and screenshots](#verification-and-evidence) ·
+[Start the lab](#prerequisites) · [Troubleshooting journal](#troubleshooting-journal)
+
+## Contents
+
+- [What you will learn](#what-you-will-learn)
+- [Lab architecture](#lab-architecture)
+- [Prerequisites](#prerequisites)
+- [Build the administration lab](#build-the-administration-lab)
+- [Security monitoring and hardening](#security-monitoring-and-hardening)
+- [Verification and evidence](#verification-and-evidence)
+- [Troubleshooting journal](#troubleshooting-journal)
+- [Repository guide](#repository-guide)
+
+## What you will learn
+
+| Skill | Practical exercise |
+| --- | --- |
+| Windows Server administration | Deploy Server Core, configure a static IP, troubleshoot services |
+| Active Directory and DNS | Create a forest, locate a domain controller, manage OUs and identities |
+| Network services | Authorize DHCP, configure a scope, validate client addressing |
+| Access control | Implement group-based SMB and NTFS permissions |
+| Group Policy | Configure domain account policy and Staff user settings |
+| Recoverability | Create and catalogue a system state backup |
+| Defensive monitoring | Enable auditing, ingest Security events, build and test detection rules |
+| Incident response and hardening | Investigate benign test events, assess exposure and retest |
+
+The key distinction is **configuration versus validation**. A script running
+without errors is not enough: verify the resulting state and capture evidence.
+
+## Lab architecture
 
 ```mermaid
 flowchart LR
-  subgraph labnet["VirtualBox Internal Network: labnet / 192.168.10.0/24"]
-    DC["DC01 · Server 2022 Evaluation<br/>192.168.10.10 · AD DS/DNS/DHCP/SMB"]
-    PC["CLIENT01 · Windows 10/11 Pro<br/>DHCP · domain member"]
-    ELK["ELASTIC01 · Ubuntu<br/>192.168.10.20 · Elastic/Fleet"]
-    PC -->|"DNS / Kerberos / SMB"| DC
+  subgraph NET["Isolated VirtualBox network · labnet · 192.168.10.0/24"]
+    DC["DC01<br/>Windows Server 2022<br/>192.168.10.10<br/>AD DS · DNS · DHCP · SMB"]
+    PC["CLIENT01<br/>Windows 10/11 Pro or Enterprise<br/>DHCP"]
+    ELK["ELASTIC01<br/>Ubuntu Server LTS<br/>192.168.10.20<br/>Elastic Stack"]
+    PC <-->|"DNS · Kerberos · SMB · Group Policy"| DC
     DC -->|"Elastic Agent · TLS"| ELK
   end
 ```
 
-Domain: `lab.local`. See [architecture](docs/architecture.md).
+| VM | CPU | RAM | Storage | Network | Current state |
+| --- | --- | --- | --- | --- | --- |
+| DC01 | 2 | 4 GB | 60 GB + separate backup disk | .10 static | Installed, server checks passed |
+| CLIENT01 | 2 | 4 GB | 64 GB | DHCP | Planned |
+| ELASTIC01 | 2–4 | 8 GB | 80 GB | .20 static | Planned |
 
-## Tracks
+- Domain / forest: `lab.local`
+- NetBIOS domain: `LAB`
+- DHCP clients: `192.168.10.100–192.168.10.150`
+- DNS server: `192.168.10.10`
+- No default gateway on the isolated adapters.
 
-- **Admin:** IPv4, AD DS, DNS, organizational units, group-based authorization,
-  DHCP, policy, file shares, client enrollment and recoverability.
-- **Security:** advanced auditing, Elastic ingestion, detection, incident
-  triage and defensive hardening. No attack or credential-theft code.
+DC01 combines roles to reduce resource demand in a learning environment; in
+production, separate services and provide redundancy. Full details:
+[architecture and provisioning](docs/architecture.md).
 
-## Build order
+## Prerequisites
 
-1. Build the isolated VMs as described in [architecture](docs/architecture.md).
-   Copy scripts into the VMs and use elevated Windows PowerShell 5.1.
-   Run 01 with the adapter alias and explicit isolation confirmation, e.g.
-   `.\01-network.ps1 -InterfaceAlias Ethernet -IsolatedLab`. Supply `-IsolatedLab` to 08 and 20 as well.
-2. On the server, run admin scripts 01 and 02; reboot when instructed.
-3. Run 03–07 on DC01 in order; align Default Domain Policy in GPMC as
-   described in [admin policy](docs/admin-policy.md). Attach a separate backup
-   disk before 07.
-4. Set client IPv4 and DNS to DHCP, then run 08 on CLIENT01 and reboot.
-5. Run `verify.ps1` on DC01 and `verify.ps1 -Client` on CLIENT01.
-   Then sign in as a fake Staff user and run `verify.ps1 -StaffUser` without
-   elevation for user-policy evidence.
-6. Run security script 10 on DC01, install Elastic using
-   [integration](docs/elastic-integration.md), and check ingestion.
-7. Generate benign events with script 20, validate the
-   [detections](detections/README.md) and complete the [incidents](incidents/README.md).
-8. Capture baseline hardening assessment, apply
-   [hardening](hardening/README.md), verify again and record retest evidence.
+1. Install Oracle VirtualBox on a virtualization-capable host.
+2. Obtain legitimate Windows Server 2022 Evaluation, Windows Pro/Enterprise
+   client and Ubuntu Server LTS installation media.
+3. For DC01 install Server Core (the tested setup) or Desktop Experience.
+   Server Core is managed from PowerShell; Desktop Experience is easier for
+   local GUI tools. Use an English-language installation for audit labels.
+4. Allocate the resources above. A 24–32 GB host is preferable for running
+   all guests together. On a smaller host, shut down guests not needed for
+   the current phase.
+5. For each VM, select **Internal Network** and enter `labnet` under
+   VirtualBox Network settings. Make sure the virtual cable is connected.
+   Do not bridge the lab to your physical LAN or other environments.
+6. Obtain the project files on the host. A terminal on the host can run:
 
-## Status
+```powershell
+git clone https://github.com/ToniGift/windows-server-ad-lab.git
+```
 
-| Script | Written | Tested by me |
+   Alternatively use GitHub's Code > Download ZIP. Transfer the folder to
+   the VMs using an ISO or a read-only VirtualBox shared folder, then copy
+   it locally to `C:\ADLab`. Server Core clipboard and drag-and-drop may
+   be unreliable; a read-only share is useful for file transfer.
+
+7. Shut down DC01 cleanly and take a snapshot before promotion. Snapshots
+   are rollback points, not substitutes for backups.
+
+> **Safety:** Use only your own isolated lab guests. Never run these scripts
+> on a production domain or OT system. Use unique lab-only passwords, do not
+> store them in scripts, and keep logs and credentials out of Git.
+
+## Build the administration lab
+
+Run commands in **elevated Windows PowerShell 5.1 inside the indicated VM**,
+not the laptop's terminal. Read each script and stop if a command fails.
+On a fresh system, follow the order; on an existing DC, skip completed
+provisioning and use the read-only verification commands.
+
+### 01 — Static network and hostname (DC01)
+
+```powershell
+cd C:\ADLab\scripts\admin
+Get-NetAdapter
+.\01-network.ps1 -InterfaceAlias Ethernet -IsolatedLab
+Restart-Computer
+```
+
+Replace Ethernet if your lab adapter has a different name. The script sets
+the address, prefix, DNS and hostname. After restart, check:
+
+```powershell
+hostname
+ipconfig /all
+```
+
+Expected: DC01, 192.168.10.10/24, DHCP disabled, internal DNS and no gateway.
+
+### 02 — Install Active Directory and DNS (DC01)
+
+```powershell
+cd C:\ADLab\scripts\admin
+.\02-promote-dc.ps1
+```
+
+Privately enter a strong Directory Services Restore Mode (DSRM) password.
+The script creates the forest and restarts the server. Sign in as the domain
+Administrator, then verify:
+
+```powershell
+Get-ADDomain
+Resolve-DnsName _ldap._tcp.dc._msdcs.lab.local -Type SRV
+dcdiag /test:dns
+dcdiag /q
+```
+
+Expected: the domain is lab.local, LDAP locator records point to DC01 and DNS
+passes. If promotion changes IPv4 DNS to loopback, confirm internal DNS is
+healthy and set it back to the planned static address (use the actual
+adapter alias):
+
+```powershell
+Set-DnsClientServerAddress -InterfaceAlias Ethernet -ServerAddresses 192.168.10.10
+```
+
+Do not recreate the forest on later reruns. If a diagnostic fails, investigate
+its specific result rather than clearing logs.
+
+### 03 — OUs, groups and sample accounts (DC01)
+
+```powershell
+cd C:\ADLab\scripts\admin
+.\03-ou-users-groups.ps1
+Get-ADOrganizationalUnit -Filter * | Select-Object Name
+Get-ADUser -Filter 'SamAccountName -like "lab-*"' | Select-Object Name,Enabled
+Get-ADGroupMember Staff
+Get-ADGroupMember IT-Admins
+```
+
+The sample CSV creates Staff, IT and Servers OUs, Staff and IT-Admins groups,
+and fake accounts. Enter a different strong temporary password for each
+account (14+ characters with complexity). The accounts are intended to
+change their password on first logon. IT-Admins grants share access, not
+Domain Admins membership.
+
+If a password error leaves a sample user disabled, explicitly inspect and
+repair that exact account before rerunning:
+
+```powershell
+Get-ADUser lab-staff02
+Set-ADAccountPassword lab-staff02 -Reset -NewPassword (Read-Host -AsSecureString)
+Set-ADUser lab-staff02 -ChangePasswordAtLogon $true
+Enable-ADAccount lab-staff02
+.\03-ou-users-groups.ps1
+```
+
+Only enable it after the reset succeeds. Do not reuse actual passwords.
+
+### 04 — DHCP (DC01)
+
+```powershell
+.\04-dhcp.ps1
+Get-DhcpServerv4Scope
+Get-DhcpServerv4OptionValue -ScopeId 192.168.10.0
+```
+
+The scope should be active, lease addresses .100–.150 and supply DC01 as
+DNS. No router option is intended. DC01 must be the only DHCP server on
+labnet. Confirm an actual lease later from CLIENT01.
+
+### 05 — File sharing and least privilege (DC01)
+
+```powershell
+.\05-file-share.ps1
+Get-SmbShareAccess -Name LabShare
+(Get-Acl C:\LabShare).Access
+```
+
+Share path: `\\DC01.lab.local\LabShare`
+
+| Group | Share access | NTFS access |
 | --- | --- | --- |
-| admin/01-network.ps1 | yes | passed |
-| admin/02-promote-dc.ps1 | yes | domain/DNS passed; full diagnostic failed |
-| admin/03-ou-users-groups.ps1 | yes | passed |
-| admin/04-dhcp.ps1 | yes | server scope/DNS passed |
-| admin/05-file-share.ps1 | yes | server ACL checks passed |
-| admin/06-gpo.ps1 | yes | server policy checks passed |
-| admin/07-backup.ps1 | yes | no |
-| admin/08-join-client.ps1 | yes | no |
-| admin/verify.ps1 | yes | ran; mixed results |
-| security/10-enable-auditing.ps1 | yes | ran; settings observed |
-| security/20-generate-test-events.ps1 | yes | no |
-| hardening/30-harden.ps1 | yes | no |
+| Staff | Read | Read and execute |
+| IT-Admins | Change | Modify |
+| Administrators | Full | Full control |
+| SYSTEM | N/A | Full control |
 
-## Validation progress
+Effective access depends on both layers. Validate read-only access for Staff
+and read/write access for IT on CLIENT01, including an expected denied write
+as Staff. Never weaken permissions to make an expected denial disappear.
 
-Baseline recorded 2026-12-19:
+### 06 — Group Policy (DC01)
 
-| Check | Result |
+```powershell
+.\06-gpo.ps1
+Get-ADDefaultDomainPasswordPolicy
+Get-GPInheritance -Target 'OU=Staff,DC=lab,DC=local'
+```
+
+The script configures a 14-character minimum, complexity, password history,
+a five-failure lockout threshold, and a Staff-linked user GPO for Control
+Panel restrictions and an L: drive logon mapping.
+
+Complete the matching Default Domain Policy settings using GPMC on a
+domain-joined management workstation with RSAT when using Server Core
+(or locally on a Desktop Experience server). This is necessary for
+persistence across policy refreshes. See the [policy guide](docs/admin-policy.md)
+for exact values. Verify the policy as a Staff user after joining CLIENT01.
+
+### 07 — System state backup (DC01)
+
+1. Shut down DC01 gracefully. Add a new virtual hard disk using VirtualBox
+   Storage settings; do not modify or detach the existing system disk.
+2. Boot DC01, inspect the disks with Get-Disk, and initialize **only the new
+   empty disk**. Create a formatted NTFS volume, for example E:.
+3. Confirm that E: is on the separate disk before running:
+
+```powershell
+cd C:\ADLab\scripts\admin
+Get-Disk
+Get-Volume
+.\07-backup.ps1 -BackupTarget 'E:'
+wbadmin get versions -backupTarget:E:
+```
+
+The script installs Windows Server Backup and initiates a system state
+backup. Capture the backup version after it succeeds. A catalog entry is
+not proof of a successful restore; restore testing is a separate exercise.
+
+### 08 — Domain join and client verification (CLIENT01)
+
+Install Windows Pro/Enterprise, name it CLIENT01 and connect its only lab
+adapter to labnet. Set IPv4 and DNS to DHCP. Check that the assigned address
+is in the DC's scope and DNS points to 192.168.10.10.
+
+```powershell
+ipconfig /all
+Resolve-DnsName _ldap._tcp.dc._msdcs.lab.local -Type SRV
+cd C:\ADLab\scripts\admin
+.\08-join-client.ps1 -IsolatedLab
+```
+
+Enter authorized domain-join credentials at the local prompt. The client
+restarts. Verify the secure channel and domain membership as Administrator:
+
+```powershell
+.\verify.ps1 -Client
+```
+
+Sign in as a fake Staff account, change its temporary password if prompted,
+refresh Group Policy and sign out and back in. As that Staff user:
+
+```powershell
+gpupdate /force
+gpresult /r /scope user
+Get-PSDrive L
+cd C:\ADLab\scripts\admin
+.\verify.ps1 -StaffUser
+```
+
+Test the share using both Staff and IT accounts. Record actual behavior,
+not just server configuration.
+
+## Security monitoring and hardening
+
+### 10 — Enable auditing on DC01
+
+```powershell
+cd C:\ADLab\scripts\security
+.\10-enable-auditing.ps1
+auditpol /get /category:*
+```
+
+Audit authentication, user and group management, Kerberos, credential
+validation and audit policy changes. Mirror the settings into a dedicated
+Domain Controllers OU GPO for durability and verify after policy refresh.
+
+### Build the SIEM on ELASTIC01
+
+Follow the [Elastic integration guide](docs/elastic-integration.md) to
+configure Ubuntu, Elasticsearch, Kibana, Fleet and the Windows Elastic Agent.
+Maintain TLS, authentication and isolation; transfer only approved installers.
+Check Fleet health and confirm real Windows Security events appear in Discover.
+
+### 20 — Generate and investigate benign lab events
+
+Only after client and audit ingestion are ready, run:
+
+```powershell
+cd C:\ADLab\scripts\security
+.\20-generate-test-events.ps1 -IsolatedLab
+```
+
+Follow the manual test prompts for the disposable account. Inspect actual
+Security events and test the [detection catalogue](detections/README.md).
+The catalogue covers failed logons, account lockouts, account/group changes,
+Kerberos service tickets, unusual login times and audit-log clearing.
+Complete the [incident report templates](incidents/README.md) with real
+observations and limitations; no alert is claimed before validation.
+
+### 30 — Active Directory hardening
+
+Take a backup, confirm console recovery access and record the baseline.
+Follow [the hardening checklist](hardening/README.md):
+
+```powershell
+cd C:\ADLab\hardening
+.\30-harden.ps1 -IsolatedLab -WhatIf
+```
+
+Review the preview before applying it. Compare baseline and post-change
+assessments, and retest authentication, SMB access, Group Policy and
+monitoring. Do not automatically remove legitimate accounts or apply
+the lab baseline to production.
+
+## Verification and evidence
+
+Run the DC verification script after configuring all server-side roles:
+
+```powershell
+cd C:\ADLab\scripts\admin
+.\verify.ps1 -BackupTarget 'E:'
+```
+
+A missing prerequisite should remain a failure or pending item, not be
+marked passed. Check any underlying command output when diagnosing failures.
+
+### Observed results — 19 December 2026
+
+| Step | Evidence-based result |
 | --- | --- |
-| PowerShell parser (5.1 and 7.6.9) | 12/12 scripts passed; no syntax errors |
-| GitHub Actions Markdown lint | Passed on initial run |
-| GitHub Actions PowerShell lint | Failed initially; passed after fix |
-| DC01 saved VM configuration | 2 vCPUs, 4 GB RAM |
-| Isolated internal network | Verified: `labnet`, no NAT or other enabled adapter |
-| Offline repository transfer | 36/36 tracked files copied, 0 failures |
-| Recovery snapshot | `Before-AD-Setup` created |
-| Live network provisioning (01) | Passed after reboot; see results below |
-| AD DS and domain DNS (02) | Passed domain creation and DNS diagnostics |
-| OU, user and group provisioning (03) | Passed after account recovery |
-| DHCP (04) | Active scope and DNS option passed |
-| File sharing (05) | SMB and NTFS group checks passed |
-| GPO (06) | Domain password policy and Staff GPO passed on DC01 |
-| Advanced auditing (10) | Success/failure settings observed in console |
-| Full DC diagnostic | `DFSREvent` failed; targeted Connectivity, SysVolCheck and NetLogons passed |
-| System state backup (07) | Not run; `wbadmin.exe` absent, separate disk pending |
-| Remaining guest verification | Pending |
+| 01 Network | Passed: DC01, static 192.168.10.10/24, DNS and no gateway |
+| 02 AD DS / DNS | Domain and DNS passed; targeted Connectivity, SysVolCheck and NetLogons passed |
+| 02 Full diagnostic | Historical DFSREvent check failed; full retest pending |
+| 03 OUs, groups, users | Passed after temporary-password/account recovery |
+| 04 DHCP | Active scope and DNS option passed; client lease pending |
+| 05 SMB / NTFS | Server permissions passed; client access pending |
+| 06 Policy | Server domain policy and Staff GPO passed; GPMC/client effective policy pending |
+| 07 Backup | Pending: separate disk and Windows Server Backup |
+| 08 Client join | Pending: CLIENT01 not yet provisioned |
+| 10 Advanced auditing | Script ran; audit settings observed, effective policy/event tests pending |
+| 20 Event generation, SIEM | Pending |
+| 30 Hardening | Pending |
 
-Initial [CI run](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50187192162)
-flagged BackupTarget in verify.ps1 as unused despite its use inside a script block.
-The argument is now constructed before that block. The [retest](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50419758301)
-passed both PowerShell and Markdown lint. The README test table refers only to
-guest functional tests, not static checks.
+### Selected screenshots
 
-### DC01 network functional test — 2026-12-19
+**Active Directory identities** — all three sample accounts enabled and lab
+OUs present.
 
-Ran `01-network.ps1 -InterfaceAlias Ethernet -IsolatedLab` in the guest and
-restarted. The post-reboot `ipconfig /all` output confirmed the following:
+![DC01 enabled users and OUs](docs/screenshots/dc01-users-ous.jpg)
 
-| Expected property | Observed value |
+**Actual verification output** — server-side checks passed, with failures
+and prerequisites visible rather than hidden.
+
+![DC01 server verification and audit output](docs/screenshots/dc01-verification.jpg)
+
+**Targeted DC diagnostic retest** — connectivity, SYSVOL and Netlogon passed.
+
+![DC01 diagnostic retest](docs/screenshots/dc01-diagnostic-retest.jpg)
+
+See the [complete evidence checklist](docs/screenshots/README.md). Do not
+publish passwords, tokens, private keys, raw logs or identifying host data.
+
+## Troubleshooting journal
+
+| Observed issue | Investigation and result |
 | --- | --- |
-| Hostname | `DC01` |
-| IPv4 address | `192.168.10.10` (Preferred) |
-| Subnet mask | `255.255.255.0` |
-| DHCP enabled | No |
-| DNS server | `192.168.10.10` |
-| Default gateway | None |
+| Password policy rejected lab-staff02 (1325) | Inspected partially created account, reset password privately and enabled it; user/group check passed on rerun |
+| DNS changed after promotion | Restored the planned DC IPv4 DNS address; locator check passed |
+| DFSREvent failed during dcdiag | Event 1202 and warning 2212 followed by informational 1206 and 2214; SYSVOL and NETLOGON existed; targeted tests passed. Full retest pending. |
+| Backup catalog unavailable | Backup was not attempted; wbadmin was unavailable and the second disk was missing |
+| Server Core clipboard / keyboard issues | Used ISO transfer and read-only shared folder; intermittent VirtualBox guest stalls were observed |
 
-Evidence was reviewed from the guest console screenshot. Raw device identifiers
-are not published.
+For further break-and-fix exercises, see [troubleshooting](troubleshooting.md).
+Maintain a journal of symptom, hypothesis, evidence, change and retest.
+Do not clear logs simply to obtain a passing result.
 
-### AD DS functional test — 2026-12-19
+## Repository guide
 
-The promotion script completed its prerequisite checks and created a new forest.
-After reboot, `Get-ADDomain` confirmed the following:
-
-| Property | Observed value |
+| Location | Purpose |
 | --- | --- |
-| Domain and forest | `lab.local` |
-| NetBIOS domain | `LAB` |
-| Domain controller | `DC01.lab.local` |
-| Connectivity diagnostic | Passed |
-| `dcdiag /test:dns` | `lab.local` passed DNS test |
+| [scripts/admin](scripts/admin) | Network, domain, account, DHCP, SMB, GPO, backup, client and verification scripts |
+| [scripts/security](scripts/security) | Audit configuration and benign event generation |
+| [docs](docs) | Architecture, policy, Elastic deployment and screenshots |
+| [detections](detections) | KQL detection and correlation guidance |
+| [incidents](incidents) | SOC incident report templates |
+| [hardening](hardening) | Baseline checklist and hardening script |
+| [troubleshooting.md](troubleshooting.md) | Five structured break-and-fix exercises |
 
-Domain creation and DNS resolution were verified from the guest console. A later
-full diagnostic check reported `DFSREvent` warnings/errors within 24 hours.
-The event log showed 1202 and 2212 followed by informational 1206 and 2214.
-Both SYSVOL and NETLOGON shares were present. Targeted `SysVolCheck`,
-`NetLogons` and `Connectivity` tests then passed, consistent with recovery.
-The full diagnostic still needs a retest once the historical events age out.
-See the [diagnostic retest screenshot](docs/screenshots/dc01-diagnostic-retest.jpg).
-After promotion, the IPv4 DNS setting was changed from loopback back to
-`192.168.10.10`, and the DNS locator check passed.
+### Quality and limitations
 
-### DC01 administration and auditing retest — 2026-12-19
+PowerShell parser checks passed on Windows PowerShell 5.1 and PowerShell
+7.6.9 (12 scripts). GitHub Actions performs static PowerShell and Markdown
+linting; see the [initial run](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50187192162)
+and [passing retest](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50419758301).
+Static lint is not functional testing, and this single-controller lab is
+not a production deployment model. Results above reflect the actual
+guest-console evidence available so far.
 
-The first run of script 03 stopped with password policy error 1325. A subsequent
-automation run prompted for the missing account's temporary password privately;
-the OU, group, sample account and membership check subsequently passed. The same
-run reported passing server-side checks for DHCP, SMB/NTFS permissions and Group
-Policy. Audit output showed success and failure enabled for user account
-management, security group management, Kerberos authentication and service ticket
-operations, and credential validation. Evidence was reviewed from the actual
-console screenshot. Backup and client tests were not performed; the backup
-catalog check failed because `wbadmin.exe` was unavailable. Effective client
-policy, DHCP leases, share access and audit events still require client testing.
+## License
 
-## Operating notes
-
-Run only on disposable lab guests. Use the VirtualBox console, not a remote
-session. Take a powered-off snapshot before major changes; snapshots are not
-backups. Never use production credentials or connect the lab network to OT.
-Do not commit passwords, tokens, raw logs or unsanitized evidence.
-
-Scripts are designed to converge or skip completed work on reruns, not undo
-unrelated configuration. On errors, read the error and correct the cause before
-rerunning. [Troubleshooting](troubleshooting.md) covers five break/fix cases.
-
-Capture [screenshots](docs/screenshots/README.md) yourself. Sanitized screenshot
-publication remains pending. CI performs static lint only, not Windows domain testing.
+[MIT](LICENSE). Use the project to practice, adapt its scripts for your own
+isolated lab, and document your own verified outcomes.

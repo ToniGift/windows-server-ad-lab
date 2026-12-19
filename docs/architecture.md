@@ -17,7 +17,7 @@ flowchart TB
 
 | Guest | OS | vCPU | RAM | Disk | Address |
 | --- | --- | --- | --- | --- | --- |
-| DC01 | Server 2022 Evaluation Desktop Experience | 2 | 4 GB | 60 GB + backup disk | .10 |
+| DC01 | Server 2022 Evaluation Core (tested) or Desktop Experience | 2 | 4 GB | 60 GB + backup disk | .10 |
 | CLIENT01 | Windows 10/11 Pro or Enterprise | 2 | 4 GB | 64 GB | DHCP |
 | ELASTIC01 | Ubuntu Server LTS | 2–4 | 8 GB | 80 GB | .20 |
 
@@ -46,9 +46,11 @@ joining. Use English-language Windows installations for documented event
 and auditpol labels.
 
 Before 01, run `Get-NetAdapter` in the server console; identify labnet's
-adapter. Supply its alias to 01. Before 07, initialize a separate virtual disk
-in Disk Management, format NTFS and give it drive letter E (or specify another
-target). Never select the OS volume.
+adapter. Supply its alias to 01. Before 07, add and verify a separate empty virtual disk, initialize it, format
+NTFS and give it drive letter E (or specify another target). Use PowerShell
+storage cmdlets on Server Core or Disk Management on Desktop Experience.
+Never select the OS volume. On Server Core use a domain-joined management
+workstation with RSAT/GPMC to complete GUI policy configuration.
 
 **Evidence:** TODO(Toni) — VirtualBox adapter settings, topology and guest
 IP configuration.
