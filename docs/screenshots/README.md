@@ -1,7 +1,13 @@
 # Evidence checklist
 
-No screenshots have been taken. Save sanitized screenshots here locally,
-then deliberately add only reviewed files. Do not expose secrets, tokens,
+The following genuine DC01 console screenshots were captured on 2026-12-19.
+They show enabled sample accounts, organizational units and mixed verification
+results (the full diagnostic and backup checks are still unresolved).
+
+- [DC01 enabled users and OUs](dc01-users-ous.jpg)
+- [DC01 verification and audit output](dc01-verification.jpg)
+
+Capture remaining sanitized screenshots locally and add only reviewed files. Do not expose secrets, tokens,
 personal details or host network details.
 
 - TODO(Toni) — 01-virtualbox-labnet.png: internal adapter on each guest.
