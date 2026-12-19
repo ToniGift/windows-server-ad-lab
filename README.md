@@ -2,7 +2,7 @@
 
 A hands-on, isolated VirtualBox lab for a systems/OT security engineer. Build and
 operate a small Windows domain, then collect evidence, investigate and harden it.
-Guest provisioning and security behavior are not yet functionally tested.
+Initial network provisioning passed on DC01; domain and security tests remain pending.
 
 ## Architecture
 
@@ -51,7 +51,7 @@ Domain: `lab.local`. See [architecture](docs/architecture.md).
 
 | Script | Written | Tested by me |
 | --- | --- | --- |
-| admin/01-network.ps1 | yes | no |
+| admin/01-network.ps1 | yes | passed |
 | admin/02-promote-dc.ps1 | yes | no |
 | admin/03-ou-users-groups.ps1 | yes | no |
 | admin/04-dhcp.ps1 | yes | no |
@@ -73,15 +73,35 @@ Baseline recorded 2026-12-19:
 | PowerShell parser (5.1 and 7.6.9) | 12/12 scripts passed; no syntax errors |
 | GitHub Actions Markdown lint | Passed on initial run |
 | GitHub Actions PowerShell lint | Failed initially; passed after fix |
-| DC01 saved VM configuration | 2 vCPUs, 4 GB RAM, NAT adapter |
-| Isolated internal network | Pending; switch to labnet before script 01 |
-| Live provisioning and verification | Pending |
+| DC01 saved VM configuration | 2 vCPUs, 4 GB RAM |
+| Isolated internal network | Verified: `labnet`, no NAT or other enabled adapter |
+| Offline repository transfer | 36/36 tracked files copied, 0 failures |
+| Recovery snapshot | `Before-AD-Setup` created |
+| Live network provisioning (01) | Passed after reboot; see results below |
+| Remaining guest verification | Pending |
 
 Initial [CI run](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50187192162)
 flagged BackupTarget in verify.ps1 as unused despite its use inside a script block.
 The argument is now constructed before that block. The [retest](https://github.com/ToniGift/windows-server-ad-lab/actions/runs/50419758301)
 passed both PowerShell and Markdown lint. The README test table refers only to
 guest functional tests, not static checks.
+
+### DC01 network functional test — 2026-12-19
+
+Ran `01-network.ps1 -InterfaceAlias Ethernet -IsolatedLab` in the guest and
+restarted. The post-reboot `ipconfig /all` output confirmed the following:
+
+| Expected property | Observed value |
+| --- | --- |
+| Hostname | `DC01` |
+| IPv4 address | `192.168.10.10` (Preferred) |
+| Subnet mask | `255.255.255.0` |
+| DHCP enabled | No |
+| DNS server | `192.168.10.10` |
+| Default gateway | None |
+
+Evidence was reviewed from the guest console screenshot. Raw device identifiers
+are not published. AD DS and domain DNS service functionality have not yet been tested.
 
 ## Operating notes
 
@@ -94,5 +114,5 @@ Scripts are designed to converge or skip completed work on reruns, not undo
 unrelated configuration. On errors, read the error and correct the cause before
 rerunning. [Troubleshooting](troubleshooting.md) covers five break/fix cases.
 
-Capture [screenshots](docs/screenshots/README.md) yourself. All evidence is
-TODO(Toni). CI performs static lint only, not Windows domain testing.
+Capture [screenshots](docs/screenshots/README.md) yourself. Sanitized screenshot
+publication remains pending. CI performs static lint only, not Windows domain testing.
