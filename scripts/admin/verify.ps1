@@ -97,8 +97,9 @@ Test-LabStep '06 domain password policy and Staff GPO' {
         (Get-GPRegistryValue -Guid $gpo.Id -Key 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' -ValueName NoControlPanel).Value -eq 1 -and
         [bool](Get-GPRegistryValue -Guid $gpo.Id -Key 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run' -ValueName LabMapDrive)
 }
+$backupArgument = "-backupTarget:$BackupTarget"
 Test-LabStep '07 system state backup catalog' {
-    $versions = & wbadmin.exe get versions "-backupTarget:$BackupTarget" 2>&1
+    $versions = & wbadmin.exe get versions $backupArgument 2>&1
     $LASTEXITCODE -eq 0 -and [bool]($versions -match 'System State')
 }
 Write-Output 'TODO(Toni): inspect full dcdiag and backup version; run verify.ps1 -Client elevated and -StaffUser as Staff on client.'
