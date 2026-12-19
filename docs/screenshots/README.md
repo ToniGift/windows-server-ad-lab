@@ -2,11 +2,12 @@
 
 The following genuine DC01 console screenshots were captured on 2026-12-19.
 They show enabled sample accounts, organizational units and mixed verification
-results (the full diagnostic and backup checks are still unresolved).
+results, plus the new backup disk (the full diagnostic and backup checks are still unresolved).
 
 - [DC01 enabled users and OUs](dc01-users-ous.jpg)
 - [DC01 verification and audit output](dc01-verification.jpg)
 - [DC01 targeted connectivity, SYSVOL and Netlogon retest](dc01-diagnostic-retest.jpg)
+- [DC01 separate 40 GB RAW backup disk](dc01-backup-disk.jpg) — provisioning only, not a backup.
 
 Capture remaining sanitized screenshots locally and add only reviewed files. Do not expose secrets, tokens,
 personal details or host network details.
